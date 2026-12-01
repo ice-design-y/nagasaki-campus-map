@@ -58,6 +58,10 @@
   .plan-note { margin-top: 6px; font-size: .75rem; color: #6b7280; }
   .planbtn { margin-top: 8px; padding: 6px 10px; background: #0f766e; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: .9rem; }
   .bld { font-size: 22px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+  .locbtn { background: #fff; width: 34px; height: 34px; font-size: 18px; line-height: 34px; text-align: center; cursor: pointer; border-radius: 4px; }
+  .locbtn.on { background: #dbeafe; }
+  .me { width: 18px; height: 18px; border-radius: 50%; background: #2563eb; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(37,99,235,.4), 0 1px 4px rgba(0,0,0,.5); }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: rgba(17,24,39,.9); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: .9rem; z-index: 3000; display: none; max-width: 90vw; }
   @media (max-width: 700px) {
     main { flex-direction: column-reverse; }
     #list { width: 100%; height: 38%; border-right: none; border-top: 1px solid #ddd; }
@@ -280,6 +284,53 @@ places.forEach(p => {
     b.layer.on("click", p.plan ? () => openPlan() : () => p.marker.openPopup());
   }
 });
+
+// ===== 現在地 =====
+const toastEl = document.createElement("div");
+toastEl.id = "toast"; document.body.appendChild(toastEl);
+let toastT;
+function toast(msg) { toastEl.textContent = msg; toastEl.style.display = "block"; clearTimeout(toastT); toastT = setTimeout(() => toastEl.style.display = "none", 4000); }
+
+let meMarker, meCircle, watchId = null, firstFix = true;
+const campusBounds = L.latLngBounds(GEO.campus[0]).pad(0.5);
+const LocCtl = L.Control.extend({
+  options: { position: "topleft" },
+  onAdd() {
+    const d = L.DomUtil.create("div", "leaflet-bar locbtn");
+    d.title = "現在地を表示"; d.innerHTML = "📍";
+    L.DomEvent.disableClickPropagation(d);
+    d.onclick = () => toggleLocate(d);
+    return d;
+  },
+});
+map.addControl(new LocCtl());
+
+function toggleLocate(btn) {
+  if (watchId !== null) {               // もう一度押すと現在地に戻る
+    if (meMarker) map.setView(meMarker.getLatLng(), Math.max(map.getZoom(), 18));
+    return;
+  }
+  if (!navigator.geolocation) { toast("このブラウザは位置情報に対応していません。"); return; }
+  btn.classList.add("on"); firstFix = true;
+  toast("現在地を取得しています…");
+  watchId = navigator.geolocation.watchPosition(pos => {
+    const ll = L.latLng(pos.coords.latitude, pos.coords.longitude), acc = pos.coords.accuracy;
+    if (!meMarker) {
+      meMarker = L.marker(ll, { icon: L.divIcon({ className: "", html: '<div class="me"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }), zIndexOffset: 2000 })
+        .addTo(map).bindTooltip("現在地", { direction: "top", offset: [0, -10] });
+      meCircle = L.circle(ll, { radius: acc, color: "#2563eb", weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map);
+    } else { meMarker.setLatLng(ll); meCircle.setLatLng(ll).setRadius(acc); }
+    if (firstFix) {
+      firstFix = false;
+      if (campusBounds.contains(ll)) { map.setView(ll, 18); toast(`現在地を表示しました（誤差 約${Math.round(acc)}m）`); }
+      else { map.fitBounds(L.latLngBounds([ll, campusBounds.getCenter()]).pad(0.2)); toast("現在地はキャンパスの外です。"); }
+    }
+  }, err => {
+    navigator.geolocation.clearWatch(watchId); watchId = null; btn.classList.remove("on");
+    toast(err.code === 1 ? "位置情報の利用が許可されていません。ブラウザの設定で許可してください。"
+        : "現在地を取得できませんでした。電波の良い場所でもう一度お試しください。");
+  }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+}
 
 // ===== 検索 =====
 const norm = s => s.toLowerCase().normalize("NFKC").replace(/[\s\-－ー―]/g, "");
