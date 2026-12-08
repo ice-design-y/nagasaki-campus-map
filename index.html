@@ -9,7 +9,13 @@
   * { box-sizing: border-box; }
   body { margin: 0; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; display: flex; flex-direction: column; height: 100vh; }
   header { background: #0f766e; color: #fff; padding: 10px 16px; }
+  header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   header h1 { margin: 0; font-size: 1.2rem; }
+  #campusSel { display: flex; gap: 6px; }
+  #campusSel button { padding: 5px 14px; border-radius: 999px; border: 1px solid #fff; background: transparent; color: #fff; font-size: .95rem; cursor: pointer; }
+  #campusSel button.on { background: #fff; color: #0f766e; font-weight: bold; }
+  .num.s1 { background: #c2410c; } .num.s2 { background: #7c3aed; }
+  .approx { font-size: .75rem; color: #6b7280; margin-top: 4px; }
   #searchBox { display: flex; gap: 8px; padding: 10px 16px; background: #e6f4f1; }
   #q { flex: 1; padding: 10px; font-size: 1rem; border: 1px solid #94c9bf; border-radius: 6px; }
   #searchBox button { padding: 10px 16px; background: #0f766e; color: #fff; border: none; border-radius: 6px; font-size: 1rem; cursor: pointer; }
@@ -63,6 +69,8 @@
   .me { width: 18px; height: 18px; border-radius: 50%; background: #2563eb; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(37,99,235,.4), 0 1px 4px rgba(0,0,0,.5); }
   #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: rgba(17,24,39,.9); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: .9rem; z-index: 3000; display: none; max-width: 90vw; }
   .routebtn { margin-top: 8px; margin-right: 6px; padding: 6px 10px; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: .9rem; }
+  .sitebtn { display: inline-block; margin-top: 8px; margin-right: 6px; padding: 6px 10px; background: #b45309; color: #fff !important; border-radius: 6px; font-size: .9rem; text-decoration: none; }
+  .sitebtn:hover { background: #92400e; }
   #routeBox { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 1000; background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.3); padding: 8px 12px; display: none; align-items: center; gap: 10px; max-width: calc(100% - 120px); }
   #routeBox .t { font-size: 1.3rem; font-weight: bold; color: #1d4ed8; white-space: nowrap; }
   #routeBox .d { font-size: .8rem; color: #374151; }
@@ -75,7 +83,7 @@
 </style>
 </head>
 <body>
-<header><h1>🗺️ 長大キャンパスマップ（文教キャンパス）</h1></header>
+<header><h1>🗺️ 長大キャンパスマップ</h1><div id="campusSel"></div></header>
 <div id="searchBox">
   <input id="q" type="text" placeholder="施設名・教室名で検索（例：図書館、食堂、A-21、141）">
   <button id="btn">検索</button>
@@ -179,60 +187,129 @@ function openPlan(room) {
 // no      : 公式キャンパスマップの番号（地図上の丸数字）
 // lat/lng : マーカーの位置（公式マップから換算）
 // building: ハイライトする建物番号（地図上のグレーの建物をクリックすると番号が出る）
+// url     : 公式サイト（ポップアップにボタンが出る）。urlLabel でボタンの文字を変更できる
 // rooms   : その建物にある教室名（例 ["11番教室", "21番教室"]）。教室名で検索できるようになる
 const places = [
-  { name: "多文化社会学部", cat: "学部", lat: 32.787471, lng: 129.864551, building: 6, keywords: ["多文化", "多文化社会"], rooms: [], usage: "多文化社会学部の講義・研究棟。" },
-  { name: "教育学部", cat: "学部", lat: 32.784662, lng: 129.864427, building: 33, keywords: ["教育"], rooms: [], usage: "教育学部の講義・研究棟。" },
-  { name: "薬学部", cat: "学部", lat: 32.785936, lng: 129.866579, building: 20, keywords: ["薬学"], rooms: [], usage: "薬学部の講義・研究棟。" },
-  { name: "情報データ科学部", cat: "学部", lat: 32.784653, lng: 129.863527, building: 33, keywords: ["情報", "データ", "情報データ", "データサイエンス"], rooms: [], usage: "情報データ科学部の講義・研究棟。" },
-  { name: "工学部", cat: "学部", lat: 32.786029, lng: 129.863942, keywords: ["工学"], rooms: [], usage: "工学部の講義・研究棟。" },
-  { name: "環境科学部", cat: "学部", plan: true, lat: 32.785505, lng: 129.864967, building: 23, keywords: ["環境", "環境科学"], rooms: [], usage: "環境科学部の講義・研究棟。" },
-  { name: "水産学部", cat: "学部", lat: 32.786246, lng: 129.865298, building: 15, keywords: ["水産"], rooms: [], usage: "水産学部の講義・研究棟。" },
-  { name: "教養教育棟（A・B・C・G講義室）", cat: "施設", plan: true, lat: 32.78522, lng: 129.865, building: 23,
+  { name: "多文化社会学部", cat: "学部", url: "https://www.hss.nagasaki-u.ac.jp/", lat: 32.787471, lng: 129.864551, building: 6, keywords: ["多文化", "多文化社会"], rooms: [], usage: "多文化社会学部の講義・研究棟。" },
+  { name: "教育学部", cat: "学部", url: "https://www.edu.nagasaki-u.ac.jp/", lat: 32.784662, lng: 129.864427, building: 33, keywords: ["教育"], rooms: [], usage: "教育学部の講義・研究棟。" },
+  { name: "薬学部", cat: "学部", url: "https://www.ph.nagasaki-u.ac.jp/", lat: 32.785936, lng: 129.866579, building: 20, keywords: ["薬学"], rooms: [], usage: "薬学部の講義・研究棟。" },
+  { name: "情報データ科学部", cat: "学部", url: "https://www.idsci.nagasaki-u.ac.jp/", lat: 32.784653, lng: 129.863527, building: 33, keywords: ["情報", "データ", "情報データ", "データサイエンス"], rooms: [], usage: "情報データ科学部の講義・研究棟。" },
+  { name: "工学部", cat: "学部", url: "https://www.eng.nagasaki-u.ac.jp/", lat: 32.786029, lng: 129.863942, keywords: ["工学"], rooms: [], usage: "工学部の講義・研究棟。" },
+  { name: "環境科学部", cat: "学部", url: "https://www.env.nagasaki-u.ac.jp/", plan: true, lat: 32.785505, lng: 129.864967, building: 23, keywords: ["環境", "環境科学"], rooms: [], usage: "環境科学部の講義・研究棟。" },
+  { name: "水産学部", cat: "学部", url: "https://www.fish.nagasaki-u.ac.jp/", lat: 32.786246, lng: 129.865298, building: 15, keywords: ["水産"], rooms: [], usage: "水産学部の講義・研究棟。" },
+  { name: "教養教育棟（A・B・C・G講義室）", cat: "施設", url: "https://www.nagasaki-u.ac.jp/ja/campuslife/course/general/", urlLabel: "教養教育（大学公式）", plan: true, lat: 32.78522, lng: 129.865, building: 23,
     keywords: ["教養教育", "教養", "全学教育", "共通教育", "講義室", "教室", "A棟", "B棟", "C棟", "G棟"], rooms: Object.keys(ROOM_INDEX),
     usage: "教養教育の講義室（A・B・C・G）がある建物。クリックで各階のフロアマップを表示。" },
-  { no: 1, name: "下村脩名誉博士顕彰記念館", cat: "施設", lat: 32.785626, lng: 129.866091, keywords: ["下村", "ノーベル", "記念館"], usage: "ノーベル化学賞受賞者・下村脩博士（本学出身）の業績を紹介する記念館。" },
+  { no: 1, name: "下村脩名誉博士顕彰記念館", cat: "施設", url: "https://www.ph.nagasaki-u.ac.jp/history/shimomura/", lat: 32.785626, lng: 129.866091, keywords: ["下村", "ノーベル", "記念館"], usage: "ノーベル化学賞受賞者・下村脩博士（本学出身）の業績を紹介する記念館。" },
   { no: 2, name: "環境安全支援室棟", cat: "施設", lat: 32.785339, lng: 129.865864, keywords: ["環境安全", "安全"], usage: "環境安全支援室。" },
-  { no: 3, name: "附属薬用植物園", cat: "施設", lat: 32.785056, lng: 129.86583, keywords: ["植物園", "薬草", "薬用植物"], usage: "薬学部の附属薬用植物園。" },
-  { no: 4, name: "言語教育研究センター", cat: "施設", lat: 32.785629, lng: 129.865482, building: 23, keywords: ["語学", "英語", "言語"], usage: "語学（英語など）教育を行うセンター。" },
+  { no: 3, name: "附属薬用植物園", cat: "施設", url: "https://www.ph.nagasaki-u.ac.jp/lab/plant/doc/plant%20garden/mainpage1.html", lat: 32.785056, lng: 129.86583, keywords: ["植物園", "薬草", "薬用植物"], usage: "薬学部の附属薬用植物園。" },
+  { no: 4, name: "言語教育研究センター", cat: "施設", url: "https://www.cls-nagasaki.jp/", lat: 32.785629, lng: 129.865482, building: 23, keywords: ["語学", "英語", "言語"], usage: "語学（英語など）教育を行うセンター。" },
   { no: 5, name: "グローバル教育・学生支援棟（文教スカイホール）", cat: "施設", lat: 32.785375, lng: 129.865233, keywords: ["スカイホール", "グローバル", "学生支援", "留学"], usage: "学生支援・国際交流の窓口がある建物。上階に文教スカイホール。" },
   { no: 6, name: "学生プラザ", cat: "施設", lat: 32.785098, lng: 129.865466, keywords: ["学生プラザ", "学生支援"], usage: "学生生活の各種手続き・相談窓口。" },
   { no: 7, name: "学生交流プラザ", cat: "施設", lat: 32.785132, lng: 129.865229, keywords: ["交流", "学生交流"], usage: "学生が交流・活動に使えるスペース。" },
-  { no: 8, name: "キャリアセンター", cat: "施設", lat: 32.784816, lng: 129.865477, keywords: ["就職", "キャリア", "就活", "インターン"], usage: "就職・キャリア相談、求人情報。" },
+  { no: 8, name: "キャリアセンター", cat: "施設", url: "https://www.career.nagasaki-u.ac.jp/", lat: 32.784816, lng: 129.865477, keywords: ["就職", "キャリア", "就活", "インターン"], usage: "就職・キャリア相談、求人情報。" },
   { no: 9, name: "学生会館", cat: "施設", lat: 32.78484, lng: 129.865276, building: 35, keywords: ["学生会館", "サークル"], usage: "学生の課外活動などに使われる施設。" },
-  { no: 10, name: "生協 文教店", cat: "施設", lat: 32.784869, lng: 129.865091, building: 35, keywords: ["生協", "購買", "売店", "本屋", "書籍", "教科書"], usage: "大学生協の購買店。文房具・書籍・教科書など。" },
-  { no: 11, name: "生協 食堂", cat: "施設", lat: 32.784516, lng: 129.864937, building: 39, keywords: ["食堂", "学食", "ごはん", "生協", "ランチ"], usage: "昼食がとれる学生食堂。生協電子マネー・現金で支払い。" },
-  { no: 12, name: "大学教育イノベーションセンター", cat: "施設", lat: 32.784969, lng: 129.864521, keywords: ["教育イノベーション"], usage: "大学教育の改善・支援を行うセンター。" },
-  { no: 13, name: "生涯教育センター", cat: "施設", lat: 32.784896, lng: 129.864252, keywords: ["生涯教育", "公開講座"], usage: "公開講座など生涯学習を担うセンター。" },
-  { no: 14, name: "障がい学生支援室", cat: "施設", lat: 32.784205, lng: 129.86468, keywords: ["障がい", "障害", "支援室", "合理的配慮"], usage: "障がいのある学生の修学支援・相談窓口。" },
-  { no: 15, name: "長崎創楽堂", cat: "施設", lat: 32.78425, lng: 129.864413, keywords: ["創楽堂", "ホール", "コンサート"], usage: "音楽ホール。" },
-  { no: 16, name: "A&T Lab 爽創館", cat: "施設", lat: 32.784295, lng: 129.863931, keywords: ["爽創館", "A&T", "ラボ"], usage: "A&T Lab 爽創館。" },
-  { no: 17, name: "附属図書館（中央図書館）", cat: "施設", lat: 32.785124, lng: 129.863639, building: 29, keywords: ["図書館", "としょかん", "ライブラリ", "library", "自習"], usage: "本の貸出・返却、自習スペース、PC利用。学生証で入館。開館時間は図書館HPで確認。" },
-  { no: 18, name: "放送大学 長崎学習センター", cat: "施設", lat: 32.784928, lng: 129.863673, building: 32, keywords: ["放送大学"], usage: "放送大学の学習センター（長崎大学構内）。" },
-  { no: 19, name: "ICT基盤センター", cat: "施設", lat: 32.784095, lng: 129.863289, keywords: ["ICT", "情報", "パソコン", "PC", "ネット", "Wi-Fi", "NUアカウント"], usage: "学内ネットワーク・情報システムを担うセンター。" },
-  { no: 20, name: "核兵器廃絶研究センター（RECNA）", cat: "施設", lat: 32.784561, lng: 129.862932, building: 37, keywords: ["RECNA", "核兵器", "平和"], usage: "核兵器廃絶に関する研究センター。" },
-  { no: 21, name: "保健センター", cat: "施設", lat: 32.78493, lng: 129.862796, building: 30, keywords: ["保健", "健康診断", "病気", "けが", "保健室", "カウンセリング"], usage: "健康診断・健康相談など。体調不良やけがの時に。" },
-  { no: 22, name: "事務局", cat: "施設", lat: 32.785231, lng: 129.863105, building: 24, keywords: ["事務", "本部"], usage: "大学本部の事務局。" },
-  { no: 23, name: "アドミッションセンター", cat: "施設", lat: 32.785262, lng: 129.862719, building: 24, keywords: ["入試", "アドミッション", "受験"], usage: "入試に関する業務を行うセンター。" },
-  { no: 24, name: "文教おもやい保育園", cat: "施設", lat: 32.785917, lng: 129.862722, building: 19, keywords: ["保育園", "保育"], usage: "学内の保育園。" },
-  { no: 25, name: "中部講堂", cat: "施設", lat: 32.785991, lng: 129.863258, building: 18, keywords: ["講堂", "中部講堂", "式典"], usage: "式典・講演会などに使われる講堂。" },
+  { no: 10, name: "生協 文教店", cat: "施設", url: "https://coop.kyushu-bauc.or.jp/nu-coop/info01/index.html", urlLabel: "生協 営業案内", lat: 32.784869, lng: 129.865091, building: 35, keywords: ["生協", "購買", "売店", "本屋", "書籍", "教科書"], usage: "大学生協の購買店。文房具・書籍・教科書など。" },
+  { no: 11, name: "生協 食堂", cat: "施設", url: "https://coop.kyushu-bauc.or.jp/nu-coop/info01/index.html", urlLabel: "生協 営業案内", lat: 32.784516, lng: 129.864937, building: 39, keywords: ["食堂", "学食", "ごはん", "生協", "ランチ"], usage: "昼食がとれる学生食堂。生協電子マネー・現金で支払い。" },
+  { no: 12, name: "大学教育イノベーションセンター", cat: "施設", url: "https://www.innov.nagasaki-u.ac.jp/", lat: 32.784969, lng: 129.864521, keywords: ["教育イノベーション"], usage: "大学教育の改善・支援を行うセンター。" },
+  { no: 13, name: "生涯教育センター", cat: "施設", url: "https://www.chiikiedc.nagasaki-u.ac.jp/", lat: 32.784896, lng: 129.864252, keywords: ["生涯教育", "公開講座"], usage: "公開講座など生涯学習を担うセンター。" },
+  { no: 14, name: "障がい学生支援室", cat: "施設", url: "https://www.sao.nagasaki-u.ac.jp/", lat: 32.784205, lng: 129.86468, keywords: ["障がい", "障害", "支援室", "合理的配慮"], usage: "障がいのある学生の修学支援・相談窓口。" },
+  { no: 15, name: "長崎創楽堂", cat: "施設", url: "https://nagasakisogakudo.jimdofree.com/", lat: 32.78425, lng: 129.864413, keywords: ["創楽堂", "ホール", "コンサート"], usage: "音楽ホール。" },
+  { no: 16, name: "A&T Lab 爽創館", cat: "施設", url: "https://www.edu.nagasaki-u.ac.jp/sousoukan/", lat: 32.784295, lng: 129.863931, keywords: ["爽創館", "A&T", "ラボ"], usage: "A&T Lab 爽創館。" },
+  { no: 17, name: "附属図書館（中央図書館）", cat: "施設", url: "https://www.lb.nagasaki-u.ac.jp/", urlLabel: "附属図書館 公式サイト", lat: 32.785124, lng: 129.863639, building: 29, keywords: ["図書館", "としょかん", "ライブラリ", "library", "自習"], usage: "本の貸出・返却、自習スペース、PC利用。学生証で入館。開館時間は図書館HPで確認。" },
+  { no: 18, name: "放送大学 長崎学習センター", cat: "施設", url: "https://www.sc.ouj.ac.jp/center/nagasaki/", lat: 32.784928, lng: 129.863673, building: 32, keywords: ["放送大学"], usage: "放送大学の学習センター（長崎大学構内）。" },
+  { no: 19, name: "ICT基盤センター", cat: "施設", url: "https://www.cc.nagasaki-u.ac.jp/", lat: 32.784095, lng: 129.863289, keywords: ["ICT", "情報", "パソコン", "PC", "ネット", "Wi-Fi", "NUアカウント"], usage: "学内ネットワーク・情報システムを担うセンター。" },
+  { no: 20, name: "核兵器廃絶研究センター（RECNA）", cat: "施設", url: "https://www.recna.nagasaki-u.ac.jp/recna/", urlLabel: "RECNA 公式サイト", lat: 32.784561, lng: 129.862932, building: 37, keywords: ["RECNA", "核兵器", "平和"], usage: "核兵器廃絶に関する研究センター。" },
+  { no: 21, name: "保健センター", cat: "施設", url: "https://www.hc.nagasaki-u.ac.jp/", lat: 32.78493, lng: 129.862796, building: 30, keywords: ["保健", "健康診断", "病気", "けが", "保健室", "カウンセリング"], usage: "健康診断・健康相談など。体調不良やけがの時に。" },
+  { no: 22, name: "事務局", cat: "施設", url: "https://www.nagasaki-u.ac.jp/", urlLabel: "長崎大学 公式サイト", lat: 32.785231, lng: 129.863105, building: 24, keywords: ["事務", "本部"], usage: "大学本部の事務局。" },
+  { no: 23, name: "アドミッションセンター", cat: "施設", url: "https://www.adc.nagasaki-u.ac.jp/", lat: 32.785262, lng: 129.862719, building: 24, keywords: ["入試", "アドミッション", "受験"], usage: "入試に関する業務を行うセンター。" },
+  { no: 24, name: "文教おもやい保育園", cat: "施設", url: "https://www.cdi.nagasaki-u.ac.jp/omoyai_nursery_school/", lat: 32.785917, lng: 129.862722, building: 19, keywords: ["保育園", "保育"], usage: "学内の保育園。" },
+  { no: 25, name: "中部講堂", cat: "施設", url: "https://www.nagasaki-u.ac.jp/ja/guidance/facilities/index.html", urlLabel: "施設貸出案内（大学公式）", lat: 32.785991, lng: 129.863258, building: 18, keywords: ["講堂", "中部講堂", "式典"], usage: "式典・講演会などに使われる講堂。" },
   { no: 26, name: "サイエンス＆テクノラボ棟", cat: "施設", lat: 32.786577, lng: 129.863475, keywords: ["サイエンス", "テクノラボ"], usage: "研究施設。" },
   { no: 27, name: "FFGアントレプレナーシップセンター", cat: "施設", lat: 32.786817, lng: 129.864326, keywords: ["FFG", "アントレプレナー", "起業"], usage: "起業・アントレプレナーシップ教育の拠点。" },
-  { no: 28, name: "研究開発推進機構", cat: "施設", lat: 32.786917, lng: 129.863763, keywords: ["研究開発"], usage: "研究支援・産学連携を担う組織。" },
-  { no: 29, name: "先端創薬イノベーションセンター", cat: "施設", lat: 32.786955, lng: 129.863451, keywords: ["創薬"], usage: "創薬研究の施設。" },
+  { no: 28, name: "研究開発推進機構", cat: "施設", url: "https://www.ciugc.nagasaki-u.ac.jp/", lat: 32.786917, lng: 129.863763, keywords: ["研究開発"], usage: "研究支援・産学連携を担う組織。" },
+  { no: 29, name: "先端創薬イノベーションセンター", cat: "施設", url: "https://www.numic.nagasaki-u.ac.jp/", lat: 32.786955, lng: 129.863451, keywords: ["創薬"], usage: "創薬研究の施設。" },
   { no: 30, name: "総合教育研究棟", cat: "施設", lat: 32.787483, lng: 129.864336, keywords: ["総合教育", "教養", "共通教育", "全学教育"], usage: "講義室のある教育研究棟。" },
-  { no: 31, name: "ダイバーシティ推進センター", cat: "施設", lat: 32.787588, lng: 129.863468, keywords: ["ダイバーシティ"], usage: "ダイバーシティ推進のセンター。" },
-  { no: 32, name: "環境保全センター", cat: "施設", lat: 32.787834, lng: 129.863881, keywords: ["環境保全"], usage: "学内の環境保全（廃液処理など）を担うセンター。" },
+  { no: 31, name: "ダイバーシティ推進センター", cat: "施設", url: "https://www.cdi.nagasaki-u.ac.jp/", lat: 32.787588, lng: 129.863468, keywords: ["ダイバーシティ"], usage: "ダイバーシティ推進のセンター。" },
+  { no: 32, name: "環境保全センター", cat: "施設", url: "https://www.ep.nagasaki-u.ac.jp/", lat: 32.787834, lng: 129.863881, keywords: ["環境保全"], usage: "学内の環境保全（廃液処理など）を担うセンター。" },
   { no: 33, name: "葉國璽交流会館", cat: "施設", lat: 32.788209, lng: 129.865201, keywords: ["交流会館", "留学生", "ゲストルーム"], usage: "留学生との交流などに使われる会館。" },
-  { name: "正門", cat: "門・交通", lat: 32.785502, lng: 129.862366, keywords: ["門","入口","ゲート"], usage: "キャンパスの出入口。" },
-  { name: "東門", cat: "門・交通", lat: 32.784817, lng: 129.865759, keywords: ["門","入口","ゲート"], usage: "キャンパスの出入口。" },
-  { name: "南門", cat: "門・交通", lat: 32.783686, lng: 129.863178, keywords: ["門","入口","ゲート"], usage: "キャンパスの出入口。" },
-  { name: "北門", cat: "門・交通", lat: 32.788385, lng: 129.864996, keywords: ["門","入口","ゲート"], usage: "キャンパスの出入口。" },
-  { name: "東通用口", cat: "門・交通", lat: 32.78625, lng: 129.867936, keywords: ["門","入口","ゲート"], usage: "キャンパスの出入口。" },
-  { name: "西通用口", cat: "門・交通", lat: 32.787868, lng: 129.863391, keywords: ["門","入口","ゲート"], usage: "キャンパスの出入口。" },
-  { name: "長大前 バス停", cat: "門・交通", lat: 32.784446, lng: 129.862615, keywords: ["バス","バス停","長崎大学前"], usage: "長崎バス「長崎大学前」バス停。" },
-  { name: "長大東門前 バス停", cat: "門・交通", lat: 32.784491, lng: 129.865662, keywords: ["バス","バス停","東門"], usage: "長崎バス「長大東門前」バス停。" },
+  { name: "正門", cat: "門・交通", url: "https://www.nagasaki-u.ac.jp/ja/access/bunkyo/", urlLabel: "交通アクセス（大学公式）", lat: 32.785502, lng: 129.862366, keywords: ["門","入口","ゲート"], usage: "キャンパスの出入口。" },
+  { name: "東門", cat: "門・交通", url: "https://www.nagasaki-u.ac.jp/ja/access/bunkyo/", urlLabel: "交通アクセス（大学公式）", lat: 32.784817, lng: 129.865759, keywords: ["門","入口","ゲート"], usage: "キャンパスの出入口。" },
+  { name: "南門", cat: "門・交通", url: "https://www.nagasaki-u.ac.jp/ja/access/bunkyo/", urlLabel: "交通アクセス（大学公式）", lat: 32.783686, lng: 129.863178, keywords: ["門","入口","ゲート"], usage: "キャンパスの出入口。" },
+  { name: "北門", cat: "門・交通", url: "https://www.nagasaki-u.ac.jp/ja/access/bunkyo/", urlLabel: "交通アクセス（大学公式）", lat: 32.788385, lng: 129.864996, keywords: ["門","入口","ゲート"], usage: "キャンパスの出入口。" },
+  { name: "東通用口", cat: "門・交通", url: "https://www.nagasaki-u.ac.jp/ja/access/bunkyo/", urlLabel: "交通アクセス（大学公式）", lat: 32.78625, lng: 129.867936, keywords: ["門","入口","ゲート"], usage: "キャンパスの出入口。" },
+  { name: "西通用口", cat: "門・交通", url: "https://www.nagasaki-u.ac.jp/ja/access/bunkyo/", urlLabel: "交通アクセス（大学公式）", lat: 32.787868, lng: 129.863391, keywords: ["門","入口","ゲート"], usage: "キャンパスの出入口。" },
+  { name: "長大前 バス停", cat: "門・交通", url: "https://www.nagasaki-u.ac.jp/ja/access/bunkyo/", urlLabel: "交通アクセス（大学公式）", lat: 32.784446, lng: 129.862615, keywords: ["バス","バス停","長崎大学前"], usage: "長崎バス「長崎大学前」バス停。" },
+  { name: "長大東門前 バス停", cat: "門・交通", url: "https://www.nagasaki-u.ac.jp/ja/access/bunkyo/", urlLabel: "交通アクセス（大学公式）", lat: 32.784491, lng: 129.865662, keywords: ["バス","バス停","東門"], usage: "長崎バス「長大東門前」バス停。" },
+  // ===== 坂本キャンパス（公式キャンパスマップ①②から換算。位置は目安） =====
+  { campus: "sakamoto", name: "医学部（医学科）", cat: "学部", url: "https://www.med.nagasaki-u.ac.jp/", lat: 32.772481, lng: 129.868311, keywords: ["医学", "医学科", "医学部"], usage: "医学部医学科の講義・研究施設（坂本キャンパス①）。" },
+  { campus: "sakamoto", name: "医学部（保健学科）", cat: "学部", url: "http://www.am.nagasaki-u.ac.jp/", lat: 32.770282, lng: 129.871226, keywords: ["保健", "保健学科", "看護", "理学療法", "作業療法"], usage: "医学部保健学科の校舎（坂本キャンパス②）。" },
+  { campus: "sakamoto", name: "歯学部", cat: "学部", url: "http://www.de.nagasaki-u.ac.jp/", lat: 32.768585, lng: 129.867172, keywords: ["歯学", "歯科"], usage: "歯学部の教育研究棟（坂本キャンパス②）。" },
+  { campus: "sakamoto", name: "薬学部（坂本）", cat: "学部", url: "https://www.ph.nagasaki-u.ac.jp/", lat: 32.768491, lng: 129.867775, keywords: ["薬学"], usage: "公式キャンパスマップ②に掲載。文教キャンパスから坂本キャンパスへの移転が計画されています（時期は学部サイトで確認）。" },
+  { campus: "sakamoto", sub: 1, no: 1, name: "良順会館", cat: "施設", lat: 32.77175, lng: 129.867951, keywords: ["良順", "会議"], usage: "坂本キャンパス①の施設。" },
+  { campus: "sakamoto", sub: 1, no: 2, name: "ゲストハウス", cat: "施設", lat: 32.771649, lng: 129.868119, keywords: ["宿泊"], usage: "坂本キャンパス①の施設。" },
+  { campus: "sakamoto", sub: 1, no: 3, name: "記念講堂", cat: "施設", lat: 32.771936, lng: 129.868323, keywords: ["講堂", "式典"], usage: "式典・講演会などに使われる講堂。" },
+  { campus: "sakamoto", sub: 1, no: 4, name: "附属図書館 医学分館", cat: "施設", url: "http://www.lb.nagasaki-u.ac.jp/use/med/", lat: 32.77213, lng: 129.868731, keywords: ["図書館", "医学分館", "自習"], usage: "医学系の図書館。" },
+  { campus: "sakamoto", sub: 1, no: 5, name: "ポンペ会館", cat: "施設", lat: 32.772398, lng: 129.869151, keywords: ["ポンペ"], usage: "坂本キャンパス①の施設。" },
+  { campus: "sakamoto", sub: 1, no: 6, name: "グビロラーニングセンター", cat: "施設", lat: 32.772931, lng: 129.869332, keywords: ["グビロ", "ラーニング", "自習"], usage: "坂本キャンパス①の施設。" },
+  { campus: "sakamoto", sub: 1, no: 7, name: "統合感染症研究棟", cat: "施設", lat: 32.773174, lng: 129.868977, keywords: ["感染症"], usage: "感染症研究の施設。" },
+  { campus: "sakamoto", sub: 1, no: 8, name: "熱帯医学研究所", cat: "施設", url: "http://www.tm.nagasaki-u.ac.jp/nekken/", lat: 32.773243, lng: 129.869199, keywords: ["熱研", "熱帯医学"], usage: "熱帯医学研究所。" },
+  { campus: "sakamoto", sub: 1, no: 9, name: "医学ミュージアム", cat: "施設", lat: 32.77363, lng: 129.868931, keywords: ["ミュージアム", "博物館", "歴史"], usage: "長崎の医学の歴史を展示するミュージアム。" },
+  { campus: "sakamoto", sub: 1, no: 10, name: "グローバルヘルス総合研究棟", cat: "施設", url: "http://www.tmgh.nagasaki-u.ac.jp/", urlLabel: "熱帯医学・グローバルヘルス研究科", lat: 32.773807, lng: 129.869298, keywords: ["グローバルヘルス", "TMGH"], usage: "熱帯医学・グローバルヘルス研究科などが入る研究棟。" },
+  { campus: "sakamoto", sub: 1, no: 11, name: "体育館", cat: "施設", lat: 32.774065, lng: 129.869065, keywords: ["体育館", "スポーツ"], usage: "医学部の体育館。" },
+  { campus: "sakamoto", sub: 1, no: 12, name: "レジデンシー精得館", cat: "施設", lat: 32.772112, lng: 129.867767, keywords: ["精得館", "レジデンシー"], usage: "坂本キャンパス①の施設。" },
+  { campus: "sakamoto", sub: 1, no: 13, name: "医学部基礎研究棟", cat: "施設", url: "https://www.med.nagasaki-u.ac.jp/", urlLabel: "医学部 公式サイト", lat: 32.772481, lng: 129.868311, keywords: ["基礎研究", "医学部"], usage: "医学部の基礎研究棟。" },
+  { campus: "sakamoto", sub: 1, no: 14, name: "原爆後障害医療研究所", cat: "施設", url: "https://www.genken.nagasaki-u.ac.jp/index-sjis.html", lat: 32.772644, lng: 129.867775, keywords: ["原研", "原爆", "被ばく"], usage: "原爆後障害医療研究所。" },
+  { campus: "sakamoto", sub: 1, no: 15, name: "先端ゲノム研究センター", cat: "施設", lat: 32.772972, lng: 129.867618, keywords: ["ゲノム"], usage: "ゲノム研究の施設。" },
+  { campus: "sakamoto", sub: 1, no: 16, name: "ヒューマンカウンター", cat: "施設", lat: 32.772871, lng: 129.867982, keywords: ["ヒューマンカウンター", "放射線"], usage: "坂本キャンパス①の施設。" },
+  { campus: "sakamoto", sub: 1, no: 17, name: "第1講義実習棟", cat: "施設", lat: 32.772931, lng: 129.868329, keywords: ["講義", "実習", "教室"], usage: "講義・実習に使われる建物。" },
+  { campus: "sakamoto", sub: 1, no: 18, name: "福利厚生棟（生協売店・食堂）", cat: "施設", url: "https://coop.kyushu-bauc.or.jp/nu-coop/info01/index.html", urlLabel: "生協 営業案内", lat: 32.773188, lng: 129.8686, keywords: ["食堂", "学食", "生協", "売店", "購買", "ランチ"], usage: "生協の売店と食堂。" },
+  { campus: "sakamoto", sub: 1, no: 19, name: "第2講義実習棟", cat: "施設", lat: 32.773437, lng: 129.868362, keywords: ["講義", "実習", "教室"], usage: "講義・実習に使われる建物。" },
+  { campus: "sakamoto", sub: 1, no: 20, name: "放射線総合センター", cat: "施設", url: "https://www.genken.nagasaki-u.ac.jp/nuric/", lat: 32.773323, lng: 129.867743, keywords: ["放射線"], usage: "放射線総合センター。" },
+  { campus: "sakamoto", sub: 1, no: 21, name: "バイオメディカルモデル動物研究センター", cat: "施設", lat: 32.773588, lng: 129.86757, keywords: ["動物", "バイオメディカル"], usage: "動物実験の研究施設。" },
+  { campus: "sakamoto", sub: 1, no: 22, name: "高度感染症研究センター 実験棟", cat: "施設", url: "https://www.ccpid.nagasaki-u.ac.jp/", urlLabel: "高度感染症研究センター 公式サイト", lat: 32.77377, lng: 129.868302, keywords: ["BSL", "感染症", "高度感染症"], usage: "高度感染症研究センターの実験棟。" },
+  { campus: "sakamoto", sub: 1, no: 23, name: "高度感染症研究センター 本館", cat: "施設", url: "https://www.ccpid.nagasaki-u.ac.jp/", urlLabel: "高度感染症研究センター 公式サイト", lat: 32.773902, lng: 129.868175, keywords: ["感染症", "高度感染症"], usage: "高度感染症研究センターの本館。" },
+  { campus: "sakamoto", sub: 2, no: 1, name: "福利厚生施設（生協売店・食堂）", cat: "施設", url: "https://coop.kyushu-bauc.or.jp/nu-coop/info01/index.html", urlLabel: "生協 営業案内", lat: 32.768221, lng: 129.868138, keywords: ["食堂", "学食", "生協", "売店", "購買", "ランチ"], usage: "生協の売店と食堂。" },
+  { campus: "sakamoto", sub: 2, no: 2, name: "医歯薬学総合教育研究棟", cat: "施設", url: "https://mdp.nagasaki-u.ac.jp/", urlLabel: "医歯薬学総合研究科 公式サイト", lat: 32.768491, lng: 129.867775, keywords: ["医歯薬"], usage: "医歯薬学の教育研究棟。" },
+  { campus: "sakamoto", sub: 2, no: 3, name: "医歯薬学先端融合教育研究棟", cat: "施設", url: "https://mdp.nagasaki-u.ac.jp/", urlLabel: "医歯薬学総合研究科 公式サイト", lat: 32.768988, lng: 129.867963, keywords: ["医歯薬", "先端融合"], usage: "医歯薬学の教育研究棟。" },
+  { campus: "sakamoto", sub: 2, no: 5, name: "歯学部教育研究棟", cat: "施設", url: "http://www.de.nagasaki-u.ac.jp/", urlLabel: "歯学部 公式サイト", lat: 32.768585, lng: 129.867172, keywords: ["歯学"], usage: "歯学部の教育研究棟。" },
+  { campus: "sakamoto", sub: 2, no: 9, name: "被ばく医療総合研修センター", cat: "施設", lat: 32.769185, lng: 129.866898, keywords: ["被ばく", "研修"], usage: "被ばく医療の研修施設。" },
+  { campus: "sakamoto", sub: 2, no: 14, name: "臨床講義棟", cat: "施設", lat: 32.770175, lng: 129.868686, keywords: ["講義", "教室"], usage: "臨床講義に使われる建物。" },
+  { campus: "sakamoto", sub: 2, no: 16, name: "医学部第2体育館", cat: "施設", lat: 32.769833, lng: 129.870752, keywords: ["体育館", "スポーツ"], usage: "医学部の第2体育館。" },
+  { campus: "sakamoto", sub: 2, no: 17, name: "医学部保健学科校舎", cat: "施設", url: "http://www.am.nagasaki-u.ac.jp/", urlLabel: "保健学科 公式サイト", lat: 32.770282, lng: 129.871226, keywords: ["保健学科", "看護"], usage: "医学部保健学科の校舎。" },
+  { campus: "sakamoto", name: "坂本① 正門", cat: "門・交通", url: "https://www.nagasaki-u.ac.jp/ja/access/sakamoto1/", urlLabel: "交通アクセス（大学公式）", lat: 32.771914, lng: 129.867684, keywords: ["門","入口","ゲート"], usage: "キャンパスの出入口。" },
+  { campus: "sakamoto", name: "坂本① 北門", cat: "門・交通", url: "https://www.nagasaki-u.ac.jp/ja/access/sakamoto1/", urlLabel: "交通アクセス（大学公式）", lat: 32.773071, lng: 129.867292, keywords: ["門","入口","ゲート"], usage: "キャンパスの出入口。" },
+  { campus: "sakamoto", name: "坂本① 旧正門", cat: "門・交通", url: "https://www.nagasaki-u.ac.jp/ja/access/sakamoto1/", urlLabel: "交通アクセス（大学公式）", lat: 32.771736, lng: 129.868867, keywords: ["門","入口","ゲート"], usage: "キャンパスの出入口。" },
+  { campus: "sakamoto", name: "坂本② 正門", cat: "門・交通", url: "https://www.nagasaki-u.ac.jp/ja/access/sakamoto2/", urlLabel: "交通アクセス（大学公式）", lat: 32.769937, lng: 129.867225, keywords: ["門","入口","ゲート"], usage: "キャンパスの出入口。" },
+  { campus: "sakamoto", name: "坂本② 歯学部正門", cat: "門・交通", url: "https://www.nagasaki-u.ac.jp/ja/access/sakamoto2/", urlLabel: "交通アクセス（大学公式）", lat: 32.767804, lng: 129.866914, keywords: ["門","入口","ゲート"], usage: "キャンパスの出入口。" },
+  { campus: "sakamoto", name: "大学病院 電停", cat: "門・交通", url: "https://www.nagasaki-u.ac.jp/ja/access/sakamoto2/", urlLabel: "交通アクセス（大学公式）", lat: 32.768907, lng: 129.864164, keywords: ["電停","路面電車","市電","大学病院"], usage: "長崎電気軌道「大学病院」電停。" },
+  { campus: "sakamoto", name: "医学部前 バス停", cat: "門・交通", url: "https://www.nagasaki-u.ac.jp/ja/access/sakamoto1/", urlLabel: "交通アクセス（大学公式）", lat: 32.772646, lng: 129.867222, keywords: ["バス","バス停","医学部前"], usage: "長崎バス「医学部前」バス停。" },
+  // ===== 片淵キャンパス（公式キャンパスマップから換算。位置は目安） =====
+  { campus: "katafuchi", name: "経済学部", cat: "学部", url: "http://www.econ.nagasaki-u.ac.jp/", lat: 32.759264, lng: 129.888251, keywords: ["経済","経営","経済学部"], usage: "経済学部の講義・研究棟（片淵キャンパス）。" },
+  { campus: "katafuchi", no: 1, name: "体育館", cat: "施設", lat: 32.758677, lng: 129.887013, keywords: ["体育館", "スポーツ"], usage: "片淵キャンパスの体育館。" },
+  { campus: "katafuchi", no: 2, name: "講堂", cat: "施設", lat: 32.758606, lng: 129.887983, keywords: ["講堂", "式典"], usage: "片淵キャンパスの講堂。" },
+  { campus: "katafuchi", no: 3, name: "瓊林会館", cat: "施設", lat: 32.758823, lng: 129.888596, keywords: ["瓊林"], usage: "片淵キャンパスの施設。" },
+  { campus: "katafuchi", no: 4, name: "附属図書館 経済学部分館", cat: "施設", url: "http://www.lb.nagasaki-u.ac.jp/use/eco/", lat: 32.759334, lng: 129.887622, keywords: ["図書館", "分館", "自習"], usage: "経済学部分館の図書館。" },
+  { campus: "katafuchi", no: 5, name: "経済学部本館", cat: "施設", url: "http://www.econ.nagasaki-u.ac.jp/", urlLabel: "経済学部 公式サイト", lat: 32.759264, lng: 129.888251, keywords: ["経済", "本館"], usage: "経済学部の本館。" },
+  { campus: "katafuchi", no: 6, name: "片淵総合教育研究棟（新館）", cat: "施設", url: "http://www.econ.nagasaki-u.ac.jp/", urlLabel: "経済学部 公式サイト", lat: 32.759619, lng: 129.888162, keywords: ["新館", "総合教育", "講義", "教室"], usage: "片淵キャンパスの教育研究棟（新館）。" },
+  { campus: "katafuchi", no: 7, name: "煉瓦倉庫", cat: "施設", lat: 32.759721, lng: 129.887703, keywords: ["煉瓦", "レンガ"], usage: "片淵キャンパスの煉瓦倉庫。" },
+  { campus: "katafuchi", no: 8, name: "扶揺会館（生協売店・食堂）", cat: "施設", url: "https://coop.kyushu-bauc.or.jp/nu-coop/info01/index.html", urlLabel: "生協 営業案内", lat: 32.759959, lng: 129.88857, keywords: ["食堂", "学食", "生協", "売店", "購買", "ランチ", "扶揺"], usage: "生協の売店と食堂。" },
+  { campus: "katafuchi", no: 9, name: "共用校舎", cat: "施設", lat: 32.76026, lng: 129.888545, keywords: ["共用", "講義", "教室"], usage: "片淵キャンパスの共用校舎。" },
+  { campus: "katafuchi", no: 10, name: "東南アジア研究所", cat: "施設", lat: 32.760299, lng: 129.888144, keywords: ["東南アジア", "研究所"], usage: "東南アジア研究所。" },
+  { campus: "katafuchi", no: 11, name: "課外活動等共用施設", cat: "施設", lat: 32.760766, lng: 129.888439, keywords: ["サークル", "部活", "課外活動"], usage: "課外活動などに使われる共用施設。" },
+  { campus: "katafuchi", name: "片淵 正門", cat: "門・交通", url: "https://www.nagasaki-u.ac.jp/ja/access/katafuchi/", urlLabel: "交通アクセス（大学公式）", lat: 32.758855, lng: 129.886713, keywords: ["門","入口","ゲート"], usage: "キャンパスの出入口。" },
+  { campus: "katafuchi", name: "片淵 北門", cat: "門・交通", url: "https://www.nagasaki-u.ac.jp/ja/access/katafuchi/", urlLabel: "交通アクセス（大学公式）", lat: 32.761329, lng: 129.888868, keywords: ["門","入口","ゲート"], usage: "キャンパスの出入口。" },
+  { campus: "katafuchi", name: "片淵 東門", cat: "門・交通", url: "https://www.nagasaki-u.ac.jp/ja/access/katafuchi/", urlLabel: "交通アクセス（大学公式）", lat: 32.758348, lng: 129.88869, keywords: ["門","入口","ゲート"], usage: "キャンパスの出入口。" },
 ];
+
+// ===== キャンパス一覧 =====
+const CAMPUSES = {
+  bunkyo:   { name: "文教キャンパス", center: [32.7861, 129.8648], zoom: 17, boundary: GEO.campus },
+  katafuchi: { name: "片淵キャンパス", center: [32.7593, 129.8879], zoom: 18, boundary: [[[32.760793, 129.888114], [32.760425, 129.887834], [32.759934, 129.887677], [32.759749, 129.88754], [32.759526, 129.887212], [32.759462, 129.887173], [32.75931, 129.887179], [32.758917, 129.887488], [32.758952, 129.886855], [32.758827, 129.886812], [32.757797, 129.886648], [32.757543, 129.886819], [32.75726, 129.886919], [32.75727, 129.887995], [32.757207, 129.888216], [32.757259, 129.888289], [32.75732, 129.888327], [32.757442, 129.888355], [32.75789, 129.888347], [32.758518, 129.888742], [32.758602, 129.88879], [32.758691, 129.888804], [32.758778, 129.888795], [32.75894, 129.88875], [32.759385, 129.888753], [32.759994, 129.888882], [32.760554, 129.888969], [32.761168, 129.888831], [32.761175, 129.888711], [32.760793, 129.888114]]] },
+  sakamoto: { name: "坂本キャンパス", center: [32.7712, 129.8686], zoom: 17, boundary: [[[32.775419, 129.867622], [32.774768, 129.867534], [32.774032, 129.867392], [32.771712, 129.867198], [32.771468, 129.867414], [32.77149, 129.867733], [32.771591, 129.868582], [32.771663, 129.8689], [32.771716, 129.86903], [32.771931, 129.869022], [32.772223, 129.869099], [32.772582, 129.869387], [32.772636, 129.869697], [32.772985, 129.869829], [32.773699, 129.870005], [32.773882, 129.869869], [32.774304, 129.86978], [32.774445, 129.869717], [32.774775, 129.869344], [32.775015, 129.869145], [32.77545, 129.868531], [32.775579, 129.86776], [32.775419, 129.867622]]] },
+};
+places.forEach(p => p.campus = p.campus || "bunkyo");
+let curCampus = "bunkyo";
 
 // ===== 地図 =====
 const std = L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png",
@@ -242,9 +319,14 @@ const photo = L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z
 const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
   { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" });
 const map = L.map("map", { layers: [photo] }).setView([32.7861, 129.8648], 17);
+const groups = {};
+Object.entries(CAMPUSES).forEach(([k, c]) => {
+  groups[k] = L.layerGroup();
+  c.boundary.forEach(b => L.polygon(b, { color: "#facc15", weight: 2, fill: false, dashArray: "6 4", interactive: false }).addTo(groups[k]));
+  c.bounds = L.latLngBounds(c.boundary[0]);
+});
 L.control.layers({ "航空写真": photo, "地図（国土地理院）": std, "地図（OSM）": osm }).addTo(map);
 
-GEO.campus.forEach(c => L.polygon(c, { color: "#facc15", weight: 2, fill: false, dashArray: "6 4", interactive: false }).addTo(map));
 
 const bById = {};
 const used = new Set(places.map(p => p.building).filter(Boolean));
@@ -254,7 +336,7 @@ GEO.buildings.forEach(b => {
   b.layer = L.polygon(b.pts, {
     color: known ? "#0f766e" : "#64748b", weight: known ? 3 : 1.5,
     fillColor: known ? "#14b8a6" : "#cbd5e1", fillOpacity: known ? 0.45 : 0.25
-  }).addTo(map);
+  }).addTo(groups.bunkyo);
   b.center = b.layer.getBounds().getCenter();
   if (!known) b.layer.bindPopup(`<div class="popup"><h3>建物 ${b.no}（未登録）</h3>
     この建物を登録するには <code>places</code> に <code>building: ${b.no}</code> を追加。</div>`);
@@ -264,24 +346,27 @@ function popupHtml(p, room) {
   return `<div class="popup">
     <h3>${room ? room + "（" + p.name + "）" : label(p)}</h3>
     <div>${p.usage}</div>
+    ${p.campus !== "bunkyo" ? `<div class="approx">※ 位置は公式キャンパスマップ${subMark(p) ? subMark(p) : ""}から換算した目安です。</div>` : ""}
     ${p.rooms && p.rooms.length && !p.plan ? `<div class="rooms">教室：${p.rooms.join("、")}</div>` : ""}
     <button class="routebtn" onclick='routeTo(${places.indexOf(p)})'>🚶 ここへ行く</button>
+    ${p.url ? `<a class="sitebtn" href="${p.url}" target="_blank" rel="noopener">🌐 ${p.urlLabel || p.name + " 公式サイト"}</a>` : ""}
     ${p.plan ? `<button class="planbtn" onclick='openPlan(${room ? JSON.stringify(room) : ""})'>🏢 フロアマップを見る${room ? "（" + room + "）" : ""}</button>` : ""}
   </div>`;
 }
 
 function iconFor(p) {
-  if (p.no) return L.divIcon({ className: "", html: `<div class="num">${p.no}</div>`, iconSize: [24, 24], iconAnchor: [12, 12], popupAnchor: [0, -12] });
+  if (p.no) return L.divIcon({ className: "", html: `<div class="num${p.sub ? " s" + p.sub : ""}">${p.no}</div>`, iconSize: [24, 24], iconAnchor: [12, 12], popupAnchor: [0, -12] });
   if (p.plan && p.cat === "施設") return L.divIcon({ className: "", html: `<div class="bld">🏢</div>`, iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -13] });
   if (p.cat === "門・交通") return L.divIcon({ className: "", html: `<div class="gate">${p.name.includes("バス") ? "🚌" : "🚪"}</div>`, iconSize: [22, 22], iconAnchor: [11, 11], popupAnchor: [0, -11] });
   return new L.Icon.Default();
 }
-const label = p => (p.no ? p.no + ". " : "") + p.name;
+const subMark = p => p.sub ? "①②"[p.sub - 1] : "";
+const label = p => (p.no ? subMark(p) + p.no + ". " : "") + p.name;
 
 places.forEach(p => {
   const b = p.building && bById[p.building];
   p.pos = p.lat ? L.latLng(p.lat, p.lng) : b.center;
-  p.marker = L.marker(p.pos, { icon: iconFor(p), zIndexOffset: p.no ? 1000 : 0 }).addTo(map).bindPopup(popupHtml(p));
+  p.marker = L.marker(p.pos, { icon: iconFor(p), zIndexOffset: p.no ? 1000 : 0 }).addTo(groups[p.campus]).bindPopup(popupHtml(p));
   if (p.cat === "学部" || (p.plan && p.cat === "施設")) p.marker.bindTooltip(p.cat === "学部" ? p.name : "教養教育棟", { permanent: true, direction: "top", offset: p.cat === "学部" ? [-15, -12] : [0, -12], className: "lbl" });
   else if (false) p.marker.bindTooltip(p.name, { permanent: true, direction: "top", offset: [-15, -12], className: "lbl" });
   else if (p.cat === "門・交通" && !p.name.includes("バス")) p.marker.bindTooltip(p.name, { permanent: true, direction: "right", offset: [10, 0], className: "lbl gatelbl" });
@@ -299,7 +384,7 @@ let toastT;
 function toast(msg) { toastEl.textContent = msg; toastEl.style.display = "block"; clearTimeout(toastT); toastT = setTimeout(() => toastEl.style.display = "none", 4000); }
 
 let meMarker, meCircle, watchId = null, firstFix = true;
-const campusBounds = L.latLngBounds(GEO.campus[0]).pad(0.5);
+let campusBounds = L.latLngBounds(GEO.campus[0]).pad(0.5);
 const LocCtl = L.Control.extend({
   options: { position: "topleft" },
   onAdd() {
@@ -410,14 +495,14 @@ const norm = s => s.toLowerCase().normalize("NFKC").replace(/[\s\-－ー―]/g, 
 let curCat = "すべて";
 function search(q) {
   const k = norm(q);
-  if (!k) return places.filter(p => curCat === "すべて" || p.cat === curCat).map(p => ({ p }));
+  if (!k) return places.filter(p => p.campus === curCampus && (curCat === "すべて" || p.cat === curCat)).map(p => ({ p }));
   const res = [];
   places.forEach(p => {
     const room = (p.rooms || []).find(r => norm(r).includes(k));
     if (room) { res.push({ p, room }); return; }
     if ([p.name, ...p.keywords].some(w => norm(w).includes(k))) res.push({ p });
   });
-  return res;
+  return res.sort((a, b) => (a.p.campus !== curCampus) - (b.p.campus !== curCampus));
 }
 
 const listEl = document.getElementById("list");
@@ -431,8 +516,8 @@ function show(q) {
   res.forEach(({ p, room }, i) => {
     const div = document.createElement("div");
     div.className = "item";
-    div.innerHTML = `<div class="cat">${p.cat}</div>
-      <div class="name">${p.no ? `<span class="num sm">${p.no}</span>` : ""}${room ? room + " → " + p.name : p.name}</div>
+    div.innerHTML = `<div class="cat">${p.cat}${p.campus !== curCampus ? "（" + CAMPUSES[p.campus].name + "）" : ""}</div>
+      <div class="name">${p.no ? `<span class="num sm${p.sub ? " s" + p.sub : ""}">${p.no}</span>` : ""}${room ? room + " → " + p.name : p.name}</div>
       <div class="sub">${p.usage}</div>`;
     div.onclick = () => focus(p, room, div);
     listEl.appendChild(div);
@@ -443,6 +528,7 @@ function show(q) {
 function focus(p, room, div) {
   document.querySelectorAll(".item").forEach(d => d.classList.remove("active"));
   div.classList.add("active");
+  if (p.campus !== curCampus) setCampus(p.campus, true);
   map.setView(p.pos, 18);
   p.marker.setPopupContent(popupHtml(p, room)).openPopup();
   if (p.plan && room) openPlan(room);
@@ -463,7 +549,27 @@ const chipsEl = document.getElementById("chips");
   };
   chipsEl.appendChild(btn);
 });
-show("");
+// ===== キャンパス切り替え =====
+const selEl = document.getElementById("campusSel");
+function setCampus(k, keepList) {
+  curCampus = k;
+  Object.entries(groups).forEach(([g, lg]) => g === k ? lg.addTo(map) : map.removeLayer(lg));
+  campusBounds = CAMPUSES[k].bounds.pad(0.5);
+  selEl.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.k === k));
+  history.replaceState(null, "", "#" + k);
+  if (!keepList) {
+    map.setView(CAMPUSES[k].center, CAMPUSES[k].zoom);
+    qEl.value = ""; curCat = "すべて";
+    document.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x.textContent === "すべて"));
+    show("");
+  }
+}
+Object.entries(CAMPUSES).forEach(([k, c]) => {
+  const b = document.createElement("button");
+  b.textContent = c.name; b.dataset.k = k; b.onclick = () => setCampus(k);
+  selEl.appendChild(b);
+});
+setCampus(CAMPUSES[location.hash.slice(1)] ? location.hash.slice(1) : "bunkyo");
 </script>
 </body>
 </html>
